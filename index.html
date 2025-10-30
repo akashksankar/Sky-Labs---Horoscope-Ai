@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyOracle - Your Cosmic Fortune</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1b41 0%, #2a1e5a 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        canvas#bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        header {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            background: linear-gradient(45deg, #00c6ff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: #a0a0ff;
+            margin-top: 0.5rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem auto;
+            max-width: 600px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transform: translateZ(0);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            transition: transform 0.3s ease;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.8rem;
+            margin: 0.5rem 0;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            background: linear-gradient(45deg, #00c6ff, #ff00ff);
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 198, 255, 0.5);
+        }
+
+        .error {
+            color: #ff6b6b;
+            font-size: 0.9rem;
+            margin-top: 0.2rem;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .loader::after {
+            content: '';
+            width: 30px;
+            height: 30px;
+            border: 4px solid #fff;
+            border-top-color: #00c6ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin: 1rem 0;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 198, 255, 0.8);
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            color: #fff;
+            display: none;
+        }
+
+        .extra-tools {
+            margin: 2rem auto;
+            text-align: center;
+        }
+
+        .extra-tools button {
+            margin: 0 0.5rem;
+        }
+
+        .developer-card {
+            max-width: 400px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .developer-card img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 2px solid #00c6ff;
+            margin-bottom: 1rem;
+        }
+
+        .developer-card a {
+            color: #00c6ff;
+            text-decoration: none;
+            margin: 0 0.5rem;
+        }
+
+        .developer-card a:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #a0a0ff;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                margin: 1rem;
+                padding: 1.5rem;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+    <header>
+        <h1>SkyOracle</h1>
+        <p>Unlock the secrets of the cosmos with a personalized fortune</p>
+    </header>
+
+    <div class="card" id="inputCard">
+        <h2>Your Cosmic Query</h2>
+        <input type="text" id="nameInput" placeholder="Your Name" required>
+        <div id="nameError" class="error"></div>
+        <input type="date" id="dobInput" required>
+        <div id="dobError" class="error"></div>
+        <textarea id="moodInput" placeholder="Your mood or question (optional)"></textarea>
+        <select id="toneSelect">
+            <option value="mystical">Mystical</option>
+            <option value="playful">Playful</option>
+            <option value="stern">Stern Oracle</option>
+        </select>
+        <button onclick="readFortune()">Read My Fortune</button>
+    </div>
+
+    <div class="card" id="resultCard" style="display: none;">
+        <div class="loader" id="loader"></div>
+        <div id="resultText" class="result-text"></div>
+        <button onclick="copyToClipboard()">Copy to Clipboard</button>
+        <button onclick="readFortune()">Regenerate</button>
+    </div>
+
+    <div class="extra-tools">
+        <button onclick="toggleZodiac()">Zodiac Info</button>
+        <button onclick="toggleNumerology()">Numerology Hint</button>
+    </div>
+
+    <div class="card developer-card" id="developerCard">
+        <img src="https://via.placeholder.com/100" alt="Akash Sankar">
+        <h3>Akash Sankar</h3>
+        <p>Frontend developer and UI/UX enthusiast crafting cosmic experiences. Passionate about blending tech and art.</p>
+        <p>
+            <a href="https://github.com/akashsankar" target="_blank"><i class="fab fa-github"></i></a>
+            <a href="https://linkedin.com/in/akashsankar" target="_blank"><i class="fab fa-linkedin"></i></a>
+        </p>
+    </div>
+
+    <footer>
+        <p>Coded with care — so we don’t go bankrupt before launch.</p>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Initialize Lenis for smooth scrolling
+        const lenis = new Lenis();
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+
+        // Canvas background animation (aurora/meteor shower)
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * 0.5 - 0.25;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            for (let i = 0; i < 100; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        initParticles();
+        animateParticles();
+
+        // GSAP animations
+        gsap.from('header', { y: -50, opacity: 0, duration: 1, ease: 'power2.out' });
+        gsap.from('.card', { y: 50, opacity: 0, duration: 1, stagger: 0.2, ease: 'power2.out', scrollTrigger: { trigger: '.card' } });
+        gsap.from('.developer-card img', { scale: 0.5, opacity: 0, duration: 1, ease: 'elastic.out(1, 0.5)' });
+        gsap.to('.developer-card img', { y: 10, repeat: -1, yoyo: true, duration: 2, ease: 'sine.inOut' });
+
+        // Parallax effect on cards
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                gsap.to(card, { rotationY: x * 0.05, rotationX: -y * 0.05, ease: 'power1.out', duration: 0.3 });
+            });
+            card.addEventListener('mouseleave', () => {
+                gsap.to(card, { rotationY: 0, rotationX: 0, ease: 'power1.out', duration: 0.3 });
+            });
+        });
+
+        // Tone presets for API prompt
+        const tonePresets = {
+            mystical: "Craft a mystical and ethereal fortune, rich with cosmic and spiritual imagery, as if spoken by an ancient oracle.",
+            playful: "Create a lighthearted and fun fortune with a touch of humor, as if whispered by a friendly cosmic spirit.",
+            stern: "Deliver a serious and profound fortune, as if decreed by a stern celestial judge with deep wisdom."
+        };
+
+        // Fallback fortunes if API fails or no key
+        const fallbackFortunes = [
+            "The stars align in your favor, guiding you toward unexpected opportunities.",
+            "A journey of self-discovery awaits, illuminated by the light of your inner wisdom.",
+            "Challenges may arise, but your resilience will shine like a beacon in the night."
+        ];
+
+        // Generate fortune function
+        async function generateFortune(prompt) {
+            // Insert your Gemini API key here
+            const apiKey = 'YOUR_API_KEY'; // Replace with your API key or configure environment variable
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+
+            // If no API key, use fallback
+            if (!apiKey || apiKey === 'YOUR_API_KEY') {
+                showToast('No API key provided. Using fallback fortune.');
+                return fallbackFortunes[Math.floor(Math.random() * fallbackFortunes.length)];
+            }
+
+            try {
+                document.getElementById('loader').style.display = 'block';
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+
+                if (!response.ok) {
+                    if (response.status === 429) {
+                        showToast('API quota exceeded. Showing a fallback fortune.');
+                        return fallbackFortunes[Math.floor(Math.random() * fallbackFortunes.length)];
+                    }
+                    throw new Error('API request failed');
+                }
+
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error('API Error:', error);
+                showToast('Error fetching fortune. Showing a fallback fortune.');
+                return fallbackFortunes[Math.floor(Math.random() * fallbackFortunes.length)];
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        // Read fortune button handler
+        async function readFortune() {
+            const name = document.getElementById('nameInput').value.trim();
+            const dob = document.getElementById('dobInput').value;
+            const mood = document.getElementById('moodInput').value.trim();
+            const tone = document.getElementById('toneSelect').value;
+
+            // Input validation
+            document.getElementById('nameError').textContent = '';
+            document.getElementById('dobError').textContent = '';
+            if (!name) {
+                document.getElementById('nameError').textContent = 'Please enter your name.';
+                return;
+            }
+            if (!dob) {
+                document.getElementById('dobError').textContent = 'Please enter your date of birth.';
+                return;
+            }
+
+            // Calculate zodiac sign
+            const dobDate = new Date(dob);
+            const month = dobDate.getMonth() + 1;
+            const day = dobDate.getDate();
+            const zodiac = getZodiacSign(month, day);
+
+            // Build prompt
+            const prompt = `${tonePresets[tone]} Generate a 3-5 sentence fortune for ${name}, born on ${dob} (zodiac: ${zodiac}). Incorporate their mood or question: "${mood || 'general guidance'}". Keep it concise, personalized, and engaging.`;
+
+            // Show result card and loader
+            const resultCard = document.getElementById('resultCard');
+            resultCard.style.display = 'block';
+            document.getElementById('resultText').textContent = '';
+            gsap.fromTo('#resultCard', { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.5 });
+
+            // Generate and display fortune
+            const fortune = await generateFortune(prompt);
+            typeText(fortune);
+        }
+
+        // Typewriter effect for result
+        function typeText(text) {
+            const resultText = document.getElementById('resultText');
+            resultText.textContent = '';
+            let i = 0;
+            const type = () => {
+                if (i < text.length) {
+                    resultText.textContent += text.charAt(i);
+                    i++;
+                    setTimeout(type, 30);
+                }
+            };
+            type();
+        }
+
+        // Copy to clipboard
+        function copyToClipboard() {
+            const text = document.getElementById('resultText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Fortune copied to clipboard!');
+            });
+        }
+
+        // Show toast message
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            gsap.fromTo(toast, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 });
+            setTimeout(() => {
+                gsap.to(toast, { opacity: 0, y: 20, duration: 0.5, onComplete: () => toast.style.display = 'none' });
+            }, 3000);
+        }
+
+        // Zodiac sign calculator
+        function getZodiacSign(month, day) {
+            if ((month == 3 && day >= 21) || (month == 4 && day <= 19)) return 'Aries';
+            if ((month == 4 && day >= 20) || (month == 5 && day <= 20)) return 'Taurus';
+            if ((month == 5 && day >= 21) || (month == 6 && day <= 20)) return 'Gemini';
+            if ((month == 6 && day >= 21) || (month == 7 && day <= 22)) return 'Cancer';
+            if ((month == 7 && day >= 23) || (month == 8 && day <= 22)) return 'Leo';
+            if ((month == 8 && day >= 23) || (month == 9 && day <= 22)) return 'Virgo';
+            if ((month == 9 && day >= 23) || (month == 10 && day <= 22)) return 'Libra';
+            if ((month == 10 && day >= 23) || (month == 11 && day <= 21)) return 'Scorpio';
+            if ((month == 11 && day >= 22) || (month == 12 && day <= 21)) return 'Sagittarius';
+            if ((month == 12 && day >= 22) || (month == 1 && day <= 19)) return 'Capricorn';
+            if ((month == 1 && day >= 20) || (month == 2 && day <= 18)) return 'Aquarius';
+            return 'Pisces';
+        }
+
+        // Extra tools: Zodiac and Numerology
+        function toggleZodiac() {
+            const dob = document.getElementById('dobInput').value;
+            if (!dob) {
+                showToast('Please enter your date of birth first.');
+                return;
+            }
+            const dobDate = new Date(dob);
+            const zodiac = getZodiacSign(dobDate.getMonth() + 1, dobDate.getDate());
+            showToast(`Your zodiac sign is ${zodiac}. Embrace its cosmic energy!`);
+        }
+
+        function toggleNumerology() {
+            const dob = document.getElementById('dobInput').value;
+            if (!dob) {
+                showToast('Please enter your date of birth first.');
+                return;
+            }
+            const dobDate = new Date(dob);
+            const day = dobDate.getDate();
+            const sum = String(day).split('').reduce((a, b) => a + Number(b), 0);
+            showToast(`Your numerology hint: The number ${sum} guides your path.`);
+        }
+    </script>
+</body>
+</html>
